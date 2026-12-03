@@ -1,3 +1,5 @@
+name: lamp-${USERNAME:?The Windows USERNAME environment variable must be set}
+
 services:
   # Servizio Apache + PHP
   web:
@@ -9,7 +11,6 @@ services:
       # Decommentare e configurare se necessario:
       # PROXY_HOST: "host.docker.internal"  # o l'IP della macchina host
       # PROXY_PORT: "8888"                  # porta del proxy
-    container_name: lamp_web
     ports:
       - "9080:80"
       - "9443:443"
@@ -26,7 +27,6 @@ services:
   # Servizio MariaDB
   database:
     image: mariadb:10.11
-    container_name: lamp_db
     restart: always
     ports:
       - "3306:3306"
@@ -44,7 +44,6 @@ services:
   # Servizio phpMyAdmin (opzionale per gestire il database)
   phpmyadmin:
     image: phpmyadmin/phpmyadmin:latest
-    container_name: lamp_phpmyadmin
     ports:
       - "8089:80"
     networks:

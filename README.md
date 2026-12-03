@@ -38,10 +38,25 @@ Se ti trovi in un ambiente aziendale con un proxy, potresti dover configurare le
    docker compose up -d
    ```
 
+   Compose usa automaticamente l'account Windows corrente per creare un progetto
+   distinto per ogni studente; non serve impostare una variabile o passare `-p`.
+
 4. **Verifica che i servizi siano attivi:**
    ```powershell
    docker compose ps
    ```
+
+### Fine della lezione e conflitti
+
+- Alla fine della lezione, dalla cartella del progetto, esegui `docker compose down`.
+  Ferma e rimuove i container del tuo progetto, ma conserva i dati dei database.
+- Non fermare container da Docker Desktop se non sei certo che siano tuoi: Docker
+  Desktop può mostrare anche risorse appartenenti ad altri studenti.
+- Se `docker compose up -d` segnala che una porta è già in uso, non arrestare
+  container sconosciuti. Avvisa il docente: potrebbe essere rimasto attivo lo
+  stack di una sessione precedente.
+- Usa `docker compose down -v` solo quando vuoi davvero cancellare i dati dei
+  database del tuo progetto.
 
 ## 🌐 Accesso ai Servizi
 
@@ -91,10 +106,10 @@ docker-for-school/
 # Avvia tutti i servizi
 docker compose up -d
 
-# Arresta tutti i servizi
+# Arresta i servizi di questo progetto (mantiene i dati dei database)
 docker compose down
 
-# Arresta e rimuove anche i volumi (ATTENZIONE: cancella i dati!)
+# Elimina anche i volumi e i dati dei database di questo progetto
 docker compose down -v
 
 # Visualizza i log
