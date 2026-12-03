@@ -3,17 +3,16 @@ name: lamp-${USERNAME:?The Windows USERNAME environment variable must be set}
 services:
   # Servizio Apache + PHP
   web:
+    image: lamp-stack-web:8.5
     build:
       context: ./apache-php
       dockerfile: Dockerfile
-      # args:
-      # Configurazione proxy opzionale
-      # Decommentare e configurare se necessario:
-      # PROXY_HOST: "host.docker.internal"  # o l'IP della macchina host
-      # PROXY_PORT: "8888"                  # porta del proxy
+      args:
+        PROXY_HOST: ${PROXY_HOST:-}
+        PROXY_PORT: ${PROXY_PORT:-}
     ports:
-      - "9080:80"
-      - "9443:443"
+      - "${WEB_PORT}:80"
+      - "${HTTPS_PORT}:443"
     volumes:
       - ./www:/var/www/html
       - ./apache-config:/etc/apache2/sites-available
@@ -29,23 +28,23 @@ services:
     image: mariadb:10.11
     restart: always
     ports:
-      - "3306:3306"
+      - "${DB_PORT}:3306"
     volumes:
       - db_data:/var/lib/mysql
       - ./db-init:/docker-entrypoint-initdb.d
     networks:
       - lamp_network
     environment:
-      MYSQL_ROOT_PASSWORD: rootpassword
-      MYSQL_DATABASE: lamp_db
-      MYSQL_USER: lamp_user
-      MYSQL_PASSWORD: lamp_password
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
 
-  # Servizio phpMyAdmin (opzionale per gestire il database)
+  # Interfaccia per gestire MariaDB
   phpmyadmin:
     image: phpmyadmin/phpmyadmin:latest
     ports:
-      - "8089:80"
+      - "${PHPMYADMIN_PORT}:80"
     networks:
       - lamp_network
     depends_on:
@@ -53,8 +52,73 @@ services:
     environment:
       PMA_HOST: database
       PMA_PORT: 3306
-      PMA_USER: root
-      PMA_PASSWORD: rootpassword
+      PMA_USER: ${MYSQL_USER}
+      PMA_PASSWORD: ${MYSQL_PASSWORD}
+
+  postgres:
+    image: postgres:19
+    profiles:
+      - postgres
+    restart: unless-stopped
+    ports:
+      - "${POSTGRES_PORT}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    networks:
+      - lamp_network
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    profiles:
+      - postgres
+    restart: unless-stopped
+    ports:
+      - "${PGADMIN_PORT}:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - lamp_network
+    depends_on:
+      - postgres
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+
+  mongodb:
+    image: mongo:8.0
+    profiles:
+      - mongodb
+    restart: unless-stopped
+    ports:
+      - "${MONGODB_PORT}:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - lamp_network
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
+
+  mongo-express:
+    image: mongo-express:latest
+    profiles:
+      - mongodb
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MONGO_EXPRESS_PORT}:8081"
+    networks:
+      - lamp_network
+    depends_on:
+      - mongodb
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@mongodb:27017/?authSource=admin
+      ME_CONFIG_BASICAUTH_ENABLED: "true"
+      ME_CONFIG_BASICAUTH_USERNAME: ${MONGO_EXPRESS_USER}
+      ME_CONFIG_BASICAUTH_PASSWORD: ${MONGO_EXPRESS_PASSWORD}
 
   mailcatcher:
     restart: on-failure
@@ -71,4 +135,10 @@ networks:
 # Volumi persistenti
 volumes:
   db_data:
+    driver: local
+  postgres_data:
+    driver: local
+  pgadmin_data:
+    driver: local
+  mongodb_data:
     driver: local

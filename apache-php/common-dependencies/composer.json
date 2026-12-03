@@ -1,0 +1,16 @@
+{
+  "name": "docker-lamp/common-php-dependencies",
+  "description": "Shared PHP packages available to all student projects",
+  "type": "project",
+  "require": {
+    "league/plates": "^3.6",
+    "slim/psr7": "^1.8",
+    "slim/slim": "^4.16"
+  },
+  "config": {
+    "platform": {
+      "php": "8.5.0"
+    },
+    "sort-packages": true
+  }
+}

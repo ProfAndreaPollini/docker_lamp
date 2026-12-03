@@ -1,4 +1,19 @@
-FROM php:8.2-apache
+FROM composer:2 AS common-dependencies
+
+ARG PROXY_HOST
+ARG PROXY_PORT
+
+WORKDIR /opt/common-php-packages
+COPY common-dependencies/composer.json common-dependencies/composer.lock ./
+RUN if [ -n "$PROXY_HOST" ] && [ -n "$PROXY_PORT" ]; then \
+        http_proxy="http://$PROXY_HOST:$PROXY_PORT" \
+        https_proxy="http://$PROXY_HOST:$PROXY_PORT" \
+        composer install --no-dev --no-interaction --no-progress --prefer-dist; \
+    else \
+        composer install --no-dev --no-interaction --no-progress --prefer-dist; \
+    fi
+
+FROM php:8.5-apache
 
 # Argomenti opzionali per il proxy
 ARG PROXY_HOST
@@ -37,6 +52,7 @@ RUN openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
 
 # Copia configurazione PHP personalizzata
 COPY php.ini /usr/local/etc/php/
+COPY --from=common-dependencies /opt/common-php-packages/vendor /opt/common-php-packages/vendor
 
 # Imposta i permessi corretti
 RUN chown -R www-data:www-data /var/www/html
