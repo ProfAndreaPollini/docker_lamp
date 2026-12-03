@@ -6,14 +6,13 @@ services:
     build:
       context: ./apache-php
       dockerfile: Dockerfile
-      # args:
-      # Configurazione proxy opzionale
-      # Decommentare e configurare se necessario:
-      # PROXY_HOST: "host.docker.internal"  # o l'IP della macchina host
-      # PROXY_PORT: "8888"                  # porta del proxy
+      args:
+        PROXY_HOST: ${PROXY_HOST:-}
+        PROXY_PORT: ${PROXY_PORT:-}
+        TZ: ${TZ:-Europe/Rome}
     ports:
-      - "9080:80"
-      - "9443:443"
+      - "${WEB_PORT:-9080}:80"
+      - "${HTTPS_PORT:-9443}:443"
     volumes:
       - ./www:/var/www/html
       - ./apache-config:/etc/apache2/sites-available
@@ -22,30 +21,37 @@ services:
     depends_on:
       - database
     environment:
-      - APACHE_DOCUMENT_ROOT=/var/www/html
+      APACHE_DOCUMENT_ROOT: /var/www/html
+      TZ: ${TZ:-Europe/Rome}
+      MYSQL_HOST: database
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-lamp_db}
+      MYSQL_USER: ${MYSQL_USER:-lamp_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-lamp_password}
+      PHPMYADMIN_URL: http://localhost:${PHPMYADMIN_PORT:-8080}
 
   # Servizio MariaDB
   database:
     image: mariadb:10.11
     restart: always
     ports:
-      - "3306:3306"
+      - "${DB_PORT:-3306}:3306"
     volumes:
       - db_data:/var/lib/mysql
       - ./db-init:/docker-entrypoint-initdb.d
     networks:
       - lamp_network
     environment:
-      MYSQL_ROOT_PASSWORD: rootpassword
-      MYSQL_DATABASE: lamp_db
-      MYSQL_USER: lamp_user
-      MYSQL_PASSWORD: lamp_password
+      TZ: ${TZ:-Europe/Rome}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-lamp_db}
+      MYSQL_USER: ${MYSQL_USER:-lamp_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-lamp_password}
 
   # Servizio phpMyAdmin (opzionale per gestire il database)
   phpmyadmin:
     image: phpmyadmin/phpmyadmin:latest
     ports:
-      - "8089:80"
+      - "${PHPMYADMIN_PORT:-8080}:80"
     networks:
       - lamp_network
     depends_on:
@@ -53,20 +59,28 @@ services:
     environment:
       PMA_HOST: database
       PMA_PORT: 3306
-      PMA_USER: root
-      PMA_PASSWORD: rootpassword
+      PMA_USER: ${MYSQL_USER:-lamp_user}
+      PMA_PASSWORD: ${MYSQL_PASSWORD:-lamp_password}
+      TZ: ${TZ:-Europe/Rome}
 
   mailcatcher:
     restart: on-failure
     image: haravich/fake-smtp-server
     ports:
-      - "1080:1080"
-      - "1025:1025"
+      - "${MAILCATCHER_WEB_PORT:-1080}:1080"
+      - "${MAILCATCHER_SMTP_PORT:-1025}:1025"
+    environment:
+      TZ: ${TZ:-Europe/Rome}
+    networks:
+      - lamp_network
 
 # Definizione della rete personalizzata
 networks:
   lamp_network:
     driver: bridge
+    ipam:
+      config:
+        - subnet: ${SUBNET:-172.20.0.0/16}
 
 # Volumi persistenti
 volumes:

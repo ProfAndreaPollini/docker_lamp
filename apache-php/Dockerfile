@@ -3,6 +3,7 @@ FROM php:8.2-apache
 # Argomenti opzionali per il proxy
 ARG PROXY_HOST
 ARG PROXY_PORT
+ARG TZ=Europe/Rome
 
 # Installa le estensioni PHP necessarie per MariaDB/MySQL
 RUN docker-php-ext-install mysqli pdo pdo_mysql
@@ -37,6 +38,8 @@ RUN openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
 
 # Copia configurazione PHP personalizzata
 COPY php.ini /usr/local/etc/php/
+RUN printf '[Date]\ndate.timezone = "%s"\n' "$TZ" \
+    > /usr/local/etc/php/conf.d/99-timezone.ini
 
 # Imposta i permessi corretti
 RUN chown -R www-data:www-data /var/www/html

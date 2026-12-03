@@ -1,92 +1,40 @@
-# Configurazione Proxy per Docker LAMP Stack
+# Configurazione proxy per Docker LAMP Stack
 
-## Panoramica
+Il proxy viene passato al Dockerfile durante la build dell'immagine PHP. Non
+occorre modificare `docker-compose.yml`: Compose legge `PROXY_HOST` e
+`PROXY_PORT` dal file `.env`.
 
-Se ti trovi in un ambiente aziendale o dietro un proxy, i comandi `apt-get update` e `apt-get install` nel Dockerfile potrebbero fallire. Questa configurazione ti permette di impostare opzionalmente un proxy.
+## Configurazione nei laboratori
 
-## Come configurare il proxy
+Il proxy in ascolto sulla macchina host alla porta `3128` va indicato così in
+`.env`:
 
-### 1. Modifica il file docker-compose.yml
-
-Nel servizio `web`, sotto la sezione `build.args`, decommentare e configurare le righe del proxy:
-
-```yaml
-web:
-  build:
-    context: ./apache-php
-    dockerfile: Dockerfile
-    args:
-      # Configurazione proxy opzionale
-      PROXY_HOST: "host.docker.internal"  # o l'IP della macchina host
-      PROXY_PORT: "8080"                  # porta del proxy
+```dotenv
+PROXY_HOST=host.docker.internal
+PROXY_PORT=3128
 ```
 
-### 2. Configurazioni comuni
+`host.docker.internal` è il nome che permette al container di raggiungere
+l'host Windows. Verificare che il proxy sia attivo prima di ricostruire
+l'immagine.
 
-#### Proxy sulla macchina host (Windows/Mac)
-```yaml
-args:
-  PROXY_HOST: "host.docker.internal"
-  PROXY_PORT: "8080"  # sostituire con la porta effettiva
+## Ricostruire l'immagine
+
+Da PowerShell, nella cartella che contiene `docker-compose.yml`:
+
+```powershell
+docker compose config -q
+docker compose build --no-cache web
+docker compose up -d
 ```
 
-#### Proxy su IP specifico
-```yaml
-args:
-  PROXY_HOST: "192.168.1.100"  # IP del server proxy
-  PROXY_PORT: "3128"           # porta del proxy
-```
+Durante la build, `apt-get` deve scaricare i pacchetti tramite il proxy.
+Un errore di connessione o risoluzione del nome indica in genere un proxy non
+attivo, un host/porta non corretti o una regola firewall.
 
-#### Proxy aziendale con autenticazione
-Se il proxy richiede autenticazione, contattare l'amministratore di sistema per le credenziali e utilizzare:
-```yaml
-args:
-  PROXY_HOST: "proxy.azienda.com"
-  PROXY_PORT: "8080"
-```
+## Disabilitare o cambiare il proxy
 
-### 3. Ricostruzione del container
-
-Dopo aver modificato la configurazione del proxy, ricostruire il container:
-
-```bash
-# Fermare i container esistenti
-docker-compose down
-
-# Ricostruire con la nuova configurazione proxy
-docker-compose build --no-cache web
-
-# Avviare i servizi
-docker-compose up -d
-```
-
-## Test della configurazione
-
-Per verificare che il proxy funzioni correttamente:
-
-1. Controllare i log durante la costruzione:
-   ```bash
-   docker-compose build web
-   ```
-
-2. Se il proxy è configurato correttamente, dovresti vedere nei log che i comandi `apt-get` completano senza errori.
-
-## Risoluzione problemi
-
-### Errore "Could not resolve host"
-- Verificare che `PROXY_HOST` sia raggiungibile dal container
-- Su Windows/Mac, `host.docker.internal` dovrebbe funzionare per servizi sulla macchina host
-
-### Errore "Connection refused"
-- Verificare che la `PROXY_PORT` sia corretta
-- Assicurarsi che il proxy sia in esecuzione
-
-### Proxy con autenticazione
-Se il proxy richiede username/password, modificare il Dockerfile per includere le credenziali nel formato:
-```
-http://username:password@proxy_host:proxy_port
-```
-
-## Disabilitazione del proxy
-
-Per disabilitare il proxy, commentare o rimuovere le righe `PROXY_HOST` e `PROXY_PORT` dal docker-compose.yml e ricostruire il container.
+Per disabilitarlo, lasciare vuote `PROXY_HOST` e `PROXY_PORT` in `.env`; per
+cambiarlo, indicare host e porta corretti. In entrambi i casi ricostruire
+l'immagine con `docker compose build --no-cache web`. Non inserire credenziali
+del proxy nei file condivisi o nel repository.

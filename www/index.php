@@ -70,10 +70,10 @@
 
         <h2>🗄️ Test Connessione Database</h2>
         <?php
-        $servername = "database";
-        $username = "lamp_user";
-        $password = "lamp_password";
-        $dbname = "lamp_db";
+        $servername = getenv('MYSQL_HOST') ?: 'database';
+        $username = getenv('MYSQL_USER') ?: 'lamp_user';
+        $password = getenv('MYSQL_PASSWORD') ?: 'lamp_password';
+        $dbname = getenv('MYSQL_DATABASE') ?: 'lamp_db';
 
         try {
             // Connessione con PDO
@@ -144,7 +144,7 @@
 
         <h2>🔗 Collegamenti Utili</h2>
         <div class="info">
-            <a href="http://localhost:8080" target="_blank">📊 phpMyAdmin</a> - Gestione Database<br>
+            <a href="<?php echo htmlspecialchars(getenv('PHPMYADMIN_URL') ?: 'http://localhost:8080'); ?>" target="_blank">📊 phpMyAdmin</a> - Gestione Database<br>
             <a href="<?php echo $_SERVER['PHP_SELF']; ?>?phpinfo=1">ℹ️ PHP Info</a> - Informazioni dettagliate PHP
         </div>
 

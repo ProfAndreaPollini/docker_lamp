@@ -1,5 +1,23 @@
 # 🚀 LAMP Stack con Docker
 
+> **Versione aggiornata disponibile:** questo branch `main` mantiene la configurazione
+> precedente. La branch [`v2`](https://github.com/ProfAndreaPollini/docker_lamp/tree/v2)
+> aggiunge PHP 8.5, Composer con Slim, slim/psr7 e Plates già disponibili,
+> PostgreSQL 19 con pgAdmin 4, MongoDB con interfaccia web e documentazione aggiornata.
+>
+> Per installare V2 in una nuova cartella, da PowerShell:
+> ```powershell
+> git clone --branch v2 --single-branch https://github.com/ProfAndreaPollini/docker_lamp.git docker_lamp-v2
+> cd docker_lamp-v2
+> docker compose config -q
+> docker compose up -d
+> ```
+> Prima di avviare V2, arresta lo stack `main` dalla sua cartella con
+> `docker compose down`. Entrambe le branch usano lo stesso nome progetto per
+> account: V2 riutilizzerà quindi il volume MariaDB `db_data` esistente. Fai un
+> backup prima di passare a V2; `down -v` cancella i dati del volume.
+> Consulta la [Guida utente](GUIDA_UTENTE.md) per questa configurazione `main`.
+
 Questo progetto configura un ambiente di sviluppo completo LAMP (Linux, Apache, MySQL/MariaDB, PHP) utilizzando Docker e Docker Compose.
 
 ## 📋 Componenti
@@ -19,9 +37,11 @@ Se Docker non fosse ancora installato andare al sito [www.docker.com](https://ww
 
 **Attenzione**: l'installazione di Docker Desktop con alcune configurazioni di Windows, in particolare Windows 11 Pro, potrebbe creare problemi ([Docker Installer stuck on Verifyng Packages](https://github.com/docker/for-win/issues/13958)). La soluzione testata è quella di disabilitare la "Protezione dell'autorità di protezione locale" in Isolamento Core. Si consiglia inoltre di installare Docker Desktop con un profilo amministrativo.
 
-## 🌐 Configurazione Proxy (Opzionale)
+## 🌐 Configurazione Proxy
 
-Se ti trovi in un ambiente aziendale con un proxy, potresti dover configurare le impostazioni proxy per permettere ai comandi `apt-get` di funzionare correttamente. Consulta il file [PROXY_SETUP.md](PROXY_SETUP.md) per istruzioni dettagliate.
+Il file `.env` è preconfigurato per il proxy dei laboratori (`host.docker.internal:3128`).
+Fuori da tale ambiente, svuota `PROXY_HOST` e `PROXY_PORT` in `.env` oppure imposta
+i valori corretti. Consulta [PROXY_SETUP.md](PROXY_SETUP.md).
 
 ## 🚀 Avvio Rapido
 
@@ -33,13 +53,15 @@ Se ti trovi in un ambiente aziendale con un proxy, potresti dover configurare le
    cd docker_lamp
    ```
 
-3. **Avvia tutti i servizi:**
+3. **Valida la configurazione e avvia i servizi:**
    ```powershell
+   docker compose config -q
    docker compose up -d
    ```
 
-   Compose usa automaticamente l'account Windows corrente per creare un progetto
-   distinto per ogni studente; non serve impostare una variabile o passare `-p`.
+   Il file `.env` nella cartella del progetto configura porte, credenziali, rete,
+   fuso orario e proxy per la build. Compose usa l'account Windows corrente come
+   nome del progetto, senza dover impostare una variabile manualmente.
 
 4. **Verifica che i servizi siano attivi:**
    ```powershell
@@ -65,16 +87,20 @@ Se ti trovi in un ambiente aziendale con un proxy, potresti dover configurare le
 | **Sito Web** | http://localhost:9080/welcome.html | Pagina principale |
 | **PHP Test** | http://localhost:9080              | Test dello stack |
 | **phpMyAdmin** | http://localhost:8080              | Gestione database |
+| **Mailcatcher** | http://localhost:1080             | Interfaccia per le email di test |
 | **HTTPS** | https://localhost:9443             | Versione sicura (certificato self-signed) |
 
 ## 🗄️ Credenziali Database
 
 ### MariaDB
-- **Host:** `database` (interno) / `localhost:3306` (esterno)
+- **Host:** `database` (interno) / `localhost:3306` (esterno, porta configurabile)
 - **Database:** `lamp_db`
 - **Root Password:** `rootpassword`
 - **User:** `lamp_user`
 - **Password:** `lamp_password`
+
+Le credenziali predefinite sono definite in `.env`; se vengono modificate, aggiorna
+anche gli esempi o usa i valori configurati lì.
 
 ### phpMyAdmin
 - **Username:** `lamp_user`
@@ -129,24 +155,24 @@ docker compose restart web
 ### Accesso ai Container
 
 ```powershell
-# Accedi al container web (Apache+PHP)
-docker exec -it lamp_web bash
+# Accedi al servizio web (Apache+PHP)
+docker compose exec web bash
 
-# Accedi al container database
-docker exec -it lamp_db bash
+# Accedi al servizio database
+docker compose exec database bash
 
 # Accedi a MariaDB come root
-docker exec -it lamp_db mysql -u root -p
+docker compose exec database mariadb -u root -p
 ```
 
 ### Gestione dei Dati
 
 ```powershell
-# Backup del database
-docker exec lamp_db mysqldump -u root -prootpassword lamp_db > backup.sql
+# Backup del database (cmd.exe; sostituire i valori se diversi da .env)
+cmd /c "docker compose exec -T database mariadb-dump -u root -prootpassword lamp_db > backup.sql"
 
 # Ripristino del database
-docker exec -i lamp_db mysql -u root -prootpassword lamp_db < backup.sql
+cmd /c "docker compose exec -T database mariadb -u root -prootpassword lamp_db < backup.sql"
 
 # Visualizza i volumi Docker
 docker volume ls
@@ -169,25 +195,29 @@ docker volume ls
 
 ### Database
 - Gli script SQL nella cartella `db-init/` vengono eseguiti automaticamente
-- I dati sono persistenti nel volume ` docker_lamp_db_data`
+- I dati sono persistenti nel volume Docker `db_data` del progetto Compose corrente
 
 ## 🔧 Personalizzazione
 
-### Cambiare le Porte
-Modifica le porte nel file `docker-compose.yml`:
-```yaml
-ports:
-  - "8080:80"    # Cambia la porta web
-  - "3307:3306"  # Cambia la porta database
-```
+### Cambiare porte, credenziali e rete
+Modifica i valori corrispondenti nel file `.env` (per esempio `WEB_PORT`,
+`DB_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD` o `SUBNET`), quindi
+verifica la configurazione con `docker compose config -q`. Se rinomini
+`MYSQL_DATABASE`, aggiorna anche i riferimenti a `lamp_db` in
+`db-init/01-init.sql`, che contiene i dati e le tabelle di esempio.
+
+Le variabili `MYSQL_*` inizializzano il database solo quando il volume è vuoto:
+modificarle non cambia automaticamente le credenziali o i database già presenti.
+Per non perdere dati, non cancellare il volume come metodo per applicare una modifica.
 
 ### Versioni Software
 - **PHP:** Modifica `FROM php:8.2-apache` nel Dockerfile
 - **MariaDB:** Modifica `image: mariadb:10.11` nel docker-compose.yml
 
 ### Rete Personalizzata
-La rete `lamp_network` usa la subnet `172.20.0.0/16`. 
-Modifica in `docker-compose.yml` se necessario.
+La rete `lamp_network` usa la subnet definita da `SUBNET` in `.env` (predefinita
+`172.20.0.0/16`). Scegli una rete non in conflitto con le altre reti Docker
+della macchina.
 
 ## 🔍 Risoluzione Problemi
 
@@ -203,7 +233,7 @@ netstat -an | findstr :3306
 
 ### Errore di connessione al database
 - Aspetta che MariaDB sia completamente avviato
-- Verifica le credenziali in `docker-compose.yml`
+- Verifica le credenziali in `.env` e che corrispondano al volume MariaDB già inizializzato
 - Controlla i log: `docker compose logs database`
 
 ### Problemi di permessi (Linux/Mac)
