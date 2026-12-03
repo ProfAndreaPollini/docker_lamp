@@ -13,7 +13,7 @@ Questo progetto fornisce un ambiente LAMP (Linux, Apache, MySQL, PHP) completo u
 | **Apache** | 2.4.62 | Web server con SSL abilitato | 9080 (HTTP), 9443 (HTTPS) |
 | **PHP** | 8.2.28 | Linguaggio di programmazione server-side | - |
 | **MariaDB** | 10.11.13 | Database server (compatibile MySQL) | 3306 |
-| **phpMyAdmin** | Latest | Interfaccia web per gestione database | 8080 |
+| **phpMyAdmin** | Latest | Interfaccia web per gestione database | 8089 |
 
 ### 🐳 Struttura Docker
 
@@ -82,7 +82,7 @@ git config --global https.proxy https://proxy-host:proxy-port
 |----------|-----|-------------|-------------|
 | **Sito Web HTTP** | http://localhost:9080 | - | Pagine web degli studenti |
 | **Sito Web HTTPS** | https://localhost:9443 | - | Versione sicura (certificato self-signed) |
-| **phpMyAdmin** | http://localhost:8080 | `root` / `rootpassword` | Gestione database |
+| **phpMyAdmin** | http://localhost:8089 | `root` / `rootpassword` | Gestione database |
 
 ## 📁 Dove Inserire le Pagine Web
 
