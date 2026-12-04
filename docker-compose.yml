@@ -78,9 +78,7 @@ services:
 networks:
   lamp_network:
     driver: bridge
-    ipam:
-      config:
-        - subnet: ${SUBNET:-172.20.0.0/16}
+    
 
 # Volumi persistenti
 volumes:
