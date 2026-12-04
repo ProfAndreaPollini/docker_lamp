@@ -144,6 +144,9 @@ Attiva il profilo `postgres` in `.env`.
 - **Login pgAdmin:** `admin@example.local` / `pgadmin_password`
 
 In pgAdmin, aggiungi un server usando `postgres` come hostname e la porta `5432`.
+Il dominio `.local` è autorizzato per questo ambiente didattico tramite la
+configurazione `ALLOW_SPECIAL_EMAIL_DOMAINS` del container; non è un indirizzo
+email da usare per la posta reale.
 
 ### MongoDB
 Attiva il profilo `mongodb` in `.env`.
