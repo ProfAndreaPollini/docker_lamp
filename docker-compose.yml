@@ -59,8 +59,8 @@ services:
     environment:
       PMA_HOST: database
       PMA_PORT: 3306
-      PMA_USER: ${MYSQL_USER:-lamp_user}
-      PMA_PASSWORD: ${MYSQL_PASSWORD:-lamp_password}
+      PMA_USER: root
+      PMA_PASSWORD: ${MYSQL_ROOT_PASSWORD:-lamp_password}
       TZ: ${TZ:-Europe/Rome}
 
   mailcatcher:
